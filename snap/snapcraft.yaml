@@ -1,4 +1,4 @@
-name: lumo-code
+name: lumo
 base: core24
 adopt-info: lumo
 title: Lumo Code
@@ -9,7 +9,7 @@ description: |
   first before it does anything risky.
 
   - Private by design: requests are encrypted on your machine for Lumo's
-    inference servers, which keep no logs. Sign in with 'lumo-code login' and
+    inference servers, which keep no logs. Sign in with 'lumo login' and
     sessions are saved to your Lumo account with zero-access encryption.
   - Privacy mode masks emails, phone numbers, cards and keys before a request
     leaves your computer.
@@ -24,14 +24,14 @@ description: |
 
   Run it from the root of the project you want to work on:
 
-    lumo-code
+    lumo
 
   The first run signs you in with your Proton account in the browser. For
   scripts and CI, use an API key:
 
-    LUMO_API_KEY=... lumo-code -p "summarise src/"
+    LUMO_API_KEY=... lumo -p "summarise src/"
 
-  The command is installed as 'lumo-code'. Once the 'lumo' alias is granted
+  The command is installed as 'lumo'. Once the 'lumo' alias is granted
   by the Snap Store it is also available as 'lumo'.
 
   UPDATES
@@ -53,12 +53,12 @@ description: |
   want an extra layer of isolation:
 
     lxc launch ubuntu:24.04 my-agent
-    lxc exec my-agent -- snap install --classic lumo-code
+    lxc exec my-agent -- snap install --classic lumo
 
-source-code: https://github.com/kenvandine/lumo-code-snap
-issues: https://github.com/kenvandine/lumo-code-snap/issues
-contact: https://github.com/kenvandine/lumo-code-snap/issues
-website: https://github.com/ProtonLumo/lumo-code
+source-code: https://github.com/kenvandine/lumo-snap
+issues: https://github.com/kenvandine/lumo-snap/issues
+contact: https://github.com/kenvandine/lumo-snap/issues
+website: https://github.com/ProtonLumo/lumo
 license: GPL-3.0+
 
 grade: stable
@@ -69,7 +69,7 @@ platforms:
   arm64:
 
 apps:
-  lumo-code:
+  lumo:
     command: bin/lumo
     aliases: [lumo]
     environment:

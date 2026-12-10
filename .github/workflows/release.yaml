@@ -42,7 +42,7 @@ jobs:
           echo "snap_name=$snap_name" >> "$GITHUB_OUTPUT"
           # Stage the snap for the release job via an artifact (build dir is
           # per-runner, release runs on a separate runner). Keep the original
-          # name (lumo-code_<version>_<arch>.snap) so both arch assets are
+          # name (lumo_<version>_<arch>.snap) so both arch assets are
           # distinguishable on the release.
           mkdir -p dist
           cp "$snap_file" "dist/$snap_name"
@@ -77,8 +77,8 @@ jobs:
           Side-load install (until the snap is published to the Snap Store):
 
           \`\`\`
-          sudo snap install --classic --dangerous lumo-code_${version}_amd64.snap    # x86_64
-          sudo snap install --classic --dangerous lumo-code_${version}_arm64.snap    # ARM64 (e.g. Raspberry Pi 5)
+          sudo snap install --classic --dangerous lumo_${version}_amd64.snap    # x86_64
+          sudo snap install --classic --dangerous lumo_${version}_arm64.snap    # ARM64 (e.g. Raspberry Pi 5)
           \`\`\`
 
           Download the snap for your architecture from the Assets section below.

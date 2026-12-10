@@ -17,4 +17,4 @@ jobs:
       - name: Promote candidate -> stable
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-        run: snapcraft promote lumo-code --from-channel candidate --to-channel stable --yes
+        run: snapcraft promote lumo --from-channel candidate --to-channel stable --yes

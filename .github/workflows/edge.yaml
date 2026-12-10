@@ -52,8 +52,8 @@ jobs:
               echo "::error::'$*' hung or crashed (exit $rc)"; fail=1
             fi
           }
-          check strict lumo-code --help
-          check strict lumo-code --version
+          check strict lumo --help
+          check strict lumo --version
           exit $fail
 
       - name: Publish to edge (${{ matrix.arch }})

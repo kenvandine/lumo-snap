@@ -31,7 +31,7 @@ jobs:
           echo "Installing ${{ steps.build.outputs.snap }}"
           sudo snap install --dangerous "${{ steps.build.outputs.snap }}" --classic
 
-      - name: Test lumo-code CLI
+      - name: Test lumo CLI
         run: |
-          lumo-code --version
-          lumo-code --help | head -20
+          lumo --version
+          lumo --help | head -20

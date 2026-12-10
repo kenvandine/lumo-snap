@@ -1,0 +1,100 @@
+name: lumo-code
+base: core24
+adopt-info: lumo
+title: Lumo Code
+summary: Privacy-first coding agent for your terminal, built on Proton Lumo
+description: |
+  Lumo Code is a privacy-first coding agent for your terminal, built on
+  Proton Lumo. It reads your code, edits files and runs commands, asking you
+  first before it does anything risky.
+
+  - Private by design: requests are encrypted on your machine for Lumo's
+    inference servers, which keep no logs. Sign in with 'lumo-code login' and
+    sessions are saved to your Lumo account with zero-access encryption.
+  - Privacy mode masks emails, phone numbers, cards and keys before a request
+    leaves your computer.
+  - Review everything the session changed, with diffs and line comments that
+    go back to the agent.
+  - Every session is a hash-chained, signed trace that can be verified.
+  - Connects to your tools through MCP servers, skills, hooks and plugins.
+  - Also works with any OpenAI-compatible endpoint (OpenAI, OpenRouter,
+    Ollama, LM Studio, Lemonade, ...).
+
+  USAGE
+
+  Run it from the root of the project you want to work on:
+
+    lumo-code
+
+  The first run signs you in with your Proton account in the browser. For
+  scripts and CI, use an API key:
+
+    LUMO_API_KEY=... lumo-code -p "summarise src/"
+
+  The command is installed as 'lumo-code'. Once the 'lumo' alias is granted
+  by the Snap Store it is also available as 'lumo'.
+
+  UPDATES
+
+  Updates are delivered by snap refresh. Lumo Code's built-in self-updater
+  ('lumo update') is disabled in the snap.
+
+  REQUIREMENTS
+
+  Lumo Code uses git from the host system, so install it if you don't have
+  it already.
+
+  SECURITY NOTE
+
+  This snap uses classic confinement because a coding agent needs to read and
+  write your projects and run your build tools. Lumo Code asks before risky
+  actions and limits itself to the project directory, but as with any agent
+  that can run commands, consider running it inside an LXD container if you
+  want an extra layer of isolation:
+
+    lxc launch ubuntu:24.04 my-agent
+    lxc exec my-agent -- snap install --classic lumo-code
+
+source-code: https://github.com/kenvandine/lumo-code-snap
+issues: https://github.com/kenvandine/lumo-code-snap/issues
+contact: https://github.com/kenvandine/lumo-code-snap/issues
+website: https://github.com/ProtonLumo/lumo-code
+license: GPL-3.0+
+
+grade: stable
+confinement: classic
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  lumo-code:
+    command: bin/lumo
+    aliases: [lumo]
+    environment:
+      # Updates come from snap refresh; $SNAP is read-only, so lumo can't
+      # replace itself anyway.
+      LUMO_NO_UPDATE_CHECK: "1"
+
+parts:
+  lumo:
+    # Upstream can't be built from source outside Proton yet (it needs crates
+    # from Proton's internal registry), so package the official static release
+    # binary.  The release is verified against Proton's Ed25519 release key
+    # and the SHA-256 in its signed manifest before it is used.
+    plugin: nil
+    source: snap/local
+    source-type: local
+    build-packages:
+      - curl
+      - ca-certificates
+      - openssl
+    override-build: |
+      mkdir -p "$CRAFT_PART_INSTALL/bin"
+      "$CRAFT_PART_BUILD/fetch-lumo-release" "$CRAFT_PART_INSTALL/bin" "$CRAFT_ARCH_BUILD_FOR"
+      version="$(cat "$CRAFT_PART_INSTALL/bin/VERSION")"
+      rm -f "$CRAFT_PART_INSTALL/bin/VERSION"
+      craftctl set version="$version"
+    prime:
+      - bin/lumo

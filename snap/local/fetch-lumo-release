@@ -1,0 +1,98 @@
+#!/bin/sh
+# fetch-lumo-release — build-time helper (not shipped in the snap).
+#
+# Downloads a Lumo Code release for one architecture and checks it the same way
+# upstream's install.sh does: the release's release.txt must carry a valid
+# Ed25519 signature from Proton's release key, and the archive must match the
+# SHA-256 listed in that signed manifest.  Nothing is extracted unless both hold.
+#
+# Usage: fetch-lumo-release DEST_DIR ARCH
+#   ARCH  amd64 | arm64 (snapcraft's $CRAFT_ARCH_BUILD_FOR)
+#
+# Writes DEST_DIR/lumo (the binary) and DEST_DIR/VERSION.
+#
+# Environment:
+#   LUMO_VERSION       release to fetch, e.g. 0.6.2 (default: the latest release)
+#   LUMO_RELEASES_URL  base URL holding <version>/ and latest/ (default: Proton's)
+
+set -eu
+
+RELEASES="${LUMO_RELEASES_URL:-https://lumo.protondownload.com/code}"
+RELEASES="${RELEASES%/}"
+
+# The Ed25519 key that signs each release's release.txt.  Same key as in
+# upstream's install.sh and built into the lumo binary.
+RELEASE_PUBLIC_KEY='-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAMNuQBt3lplOuLjQdGUxvpaNRtXuUTF6HNeZA8OYJp90=
+-----END PUBLIC KEY-----'
+
+fail() { printf 'fetch-lumo-release: %s\n' "$*" >&2; exit 1; }
+
+[ $# -eq 2 ] || fail "usage: $0 DEST_DIR ARCH"
+dest=$1
+arch=$2
+
+case "$arch" in
+  amd64) target=x86_64-unknown-linux-musl ;;
+  arm64) target=aarch64-unknown-linux-musl ;;
+  *) fail "no Lumo Code build for architecture '$arch'" ;;
+esac
+asset="lumo-$target.tar.gz"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT INT TERM
+
+printf '%s\n' "$RELEASE_PUBLIC_KEY" > "$tmp/release.pub"
+openssl pkey -pubin -in "$tmp/release.pub" -noout >/dev/null 2>&1 \
+  || fail "OpenSSL can't read the release public key"
+openssl pkeyutl -help 2>&1 | grep -q rawin \
+  || fail "OpenSSL 3 is needed to check the Ed25519 release signature"
+
+fetch() { curl -fsSL --retry 3 -o "$2" "$1" || fail "couldn't download $1"; }
+
+# load_manifest BASE: fetch BASE/release.txt{,.sig}, verify, and set $manifest.
+load_manifest() {
+  fetch "$1/release.txt" "$tmp/release.txt"
+  fetch "$1/release.txt.sig" "$tmp/release.txt.sig"
+  openssl pkeyutl -verify -pubin -inkey "$tmp/release.pub" -rawin \
+    -in "$tmp/release.txt" -sigfile "$tmp/release.txt.sig" >/dev/null 2>&1 \
+    || fail "release.txt from $1 isn't signed with the Lumo Code release key"
+  [ "$(sed -n 1p "$tmp/release.txt")" = "lumo-code release v1" ] \
+    || fail "release.txt from $1 isn't a Lumo Code release manifest"
+  manifest=$tmp/release.txt
+}
+
+manifest_version() {
+  sed -n '2s/^version[[:space:]]\{1,\}//p' "$manifest" | tr -d '[:space:]'
+}
+
+version=${LUMO_VERSION:-}
+version=${version#v}
+
+# 'latest/' changes underneath a release being published, so resolve it to a
+# version first and take everything from that version's own folder.
+if [ -z "$version" ]; then
+  load_manifest "$RELEASES/latest"
+  version=$(manifest_version)
+fi
+case "$version" in
+  ''|*[!0-9A-Za-z._+-]*) fail "unusable release version '$version'" ;;
+esac
+
+load_manifest "$RELEASES/$version"
+[ "$(manifest_version)" = "$version" ] \
+  || fail "the signed manifest names version '$(manifest_version)', expected '$version'"
+
+want=$(awk -v a="$asset" '$2 == a { print $1 }' "$manifest" | tr 'A-F' 'a-f')
+[ -n "$want" ] || fail "the signed release.txt lists no $asset"
+
+fetch "$RELEASES/$version/$asset" "$tmp/$asset"
+got=$(sha256sum "$tmp/$asset" | cut -d' ' -f1)
+[ "$want" = "$got" ] || fail "checksum mismatch for $asset (expected $want, got $got)"
+
+mkdir -p "$dest" "$tmp/x"
+tar -xzf "$tmp/$asset" -C "$tmp/x"
+[ -f "$tmp/x/lumo" ] || fail "the archive has no lumo binary"
+install -m 755 "$tmp/x/lumo" "$dest/lumo"
+printf '%s\n' "$version" > "$dest/VERSION"
+printf 'Fetched and verified Lumo Code %s (%s)\n' "$version" "$target" >&2

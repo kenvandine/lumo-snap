@@ -1,0 +1,37 @@
+name: PR smoke test
+
+on:
+  pull_request:
+    paths:
+      - 'snap/**'
+      - '.github/workflows/pr.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build snap
+        id: build
+        uses: snapcore/action-build@v1
+
+      - name: Install snap
+        run: |
+          echo "Installing ${{ steps.build.outputs.snap }}"
+          sudo snap install --dangerous "${{ steps.build.outputs.snap }}" --classic
+
+      - name: Test lumo-code CLI
+        run: |
+          lumo-code --version
+          lumo-code --help | head -20

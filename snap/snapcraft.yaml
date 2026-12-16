@@ -1,5 +1,5 @@
 name: lumo
-base: core24
+base: core26
 adopt-info: lumo
 title: Lumo Code
 summary: Privacy-first coding agent for your terminal, built on Proton Lumo

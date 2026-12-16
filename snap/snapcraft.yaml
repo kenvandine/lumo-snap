@@ -31,8 +31,7 @@ description: |
 
     LUMO_API_KEY=... lumo -p "summarise src/"
 
-  The command is installed as 'lumo'. Once the 'lumo' alias is granted
-  by the Snap Store it is also available as 'lumo'.
+  The command is installed as 'lumo'.
 
   UPDATES
 
@@ -58,7 +57,7 @@ description: |
 source-code: https://github.com/kenvandine/lumo-snap
 issues: https://github.com/kenvandine/lumo-snap/issues
 contact: https://github.com/kenvandine/lumo-snap/issues
-website: https://github.com/ProtonLumo/lumo
+website: https://lumo.proton.me
 license: GPL-3.0+
 
 grade: stable
